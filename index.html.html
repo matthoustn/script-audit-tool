@@ -204,6 +204,7 @@
     <div class="useful-links">
         <p>Useful Links</p>
         <a href="https://docs.google.com/spreadsheets/d/1mPqOTtepnN-0UP_Ci9IwIIDa7K7NeTpfA4n8BRuo8jY/edit?usp=sharing" target="_blank" rel="noopener">🔗 Link to LPID by CID Matrix</a>
+        <a href="https://app.notion.com/p/nativepath/Script-Audit-Tools-39ee11f51d2a80fcb173ca08ea468269" target="_blank" rel="noopener">🔗 Script Audit Tools</a>
     </div>
     <div class="field-grid">
       <div>
@@ -469,7 +470,7 @@
       cid: $('f-cid').value.trim(),
       lpid: $('f-lpid').value.trim(),
       date: $('f-date').value.trim(),
-      title: $('f-title').value.trim(),
+      product: $('f-title').value.trim(),
       lpTitle: $('f-lp-title').value.trim()
     };
   }
@@ -492,11 +493,11 @@
     const safeCid = sanitizeForFilename(funnel.cid);
     const safeLpid = sanitizeForFilename(funnel.lpid);
     const safeChannel = sanitizeForFilename(channelDisplay);
-    const safeTitle = sanitizeForFilename(funnel.title);
+    const safeProduct = sanitizeForFilename(funnel.product);
     const safeDate = sanitizeForFilename(funnel.date);
     let name = `${safeCid}_${safeLpid} - ${safeChannel}`;
     if (funnel.lpTitle) name += ` · ${sanitizeForFilename(funnel.lpTitle)}`;
-    name += ` - ${safeTitle} - ${safeDate}`;
+    name += ` - ${safeProduct} - ${safeDate}`;
     return name;
   }
   function typeLabel(t) { return TYPE_LABELS[t] || t; }
@@ -626,7 +627,7 @@
               <textarea class="p-header" placeholder="Paste head/tracking code here">${page.header}</textarea>
             </div>
             <div>
-              <label>Body Script (body.js)</label>
+              <label>Body Script (body.html)</label>
               <textarea class="p-body" placeholder="Paste body script here">${page.body}</textarea>
             </div>
           </div>
@@ -886,8 +887,8 @@
 
   $('btnChooseFolder').addEventListener('click', async function () {
     const funnel = getFunnelInfo();
-    if (!funnel.cid || !funnel.lpid || !funnel.title || !funnel.date) {
-      showModal({ message: 'Fill in CID, LPID, Date, and Title before choosing a folder.' });
+    if (!funnel.cid || !funnel.lpid || !funnel.product || !funnel.date) {
+      showModal({ message: 'Fill in CID, LPID, Date, and Product Name before choosing a folder.' });
       return;
     }
     if (!window.showDirectoryPicker) {
@@ -945,6 +946,7 @@
     }).join('\n');
 
     const channelDisplay = channelInfo.channel === 'OTHER' ? (channelInfo.channelOther || 'Other') : channelInfo.channel;
+    const readmeHeading = funnel.lpTitle || funnel.product;
 
     let ccSection = '';
     if (ccTracking.head.trim() || ccTracking.body.trim()) {
@@ -956,13 +958,20 @@
     const content = `---
 cid: ${funnel.cid}
 lpid: ${funnel.lpid}
-title: ${funnel.title}
+product: ${funnel.product}
+landing_page_title: ${funnel.lpTitle || '(none provided)'}
+title: ${readmeHeading}
 date_captured: ${funnel.date}
 channel_type: ${channelDisplay}
 page_count: ${pages.length}
 ---
 
-# ${funnel.cid}_${funnel.lpid} - ${funnel.title}
+# ${funnel.cid}_${funnel.lpid} - ${readmeHeading}
+
+**Product:** ${funnel.product}
+**Landing Page Title:** ${funnel.lpTitle || '(none provided)'}
+**Channel Type:** ${channelDisplay}
+**Date Captured:** ${funnel.date}
 
 ## Flow Order
 
@@ -993,7 +1002,7 @@ ${notesForFile}
       for (const page of pages) {
         const base = pageFileBase(page, funnel);
         if (page.header.trim()) { await writeFile(`${base}_header.html`, page.header); count++; }
-        if (page.body.trim()) { await writeFile(`${base}_body.js`, page.body); count++; }
+        if (page.body.trim()) { await writeFile(`${base}_body.html`, page.body); count++; }
         for (const cf of page.custom) {
           if (cf.content.trim()) {
             const fname = `${base}_${sanitizeForFilename(cf.name) || 'custom'}${cf.ext ? '.' + cf.ext : ''}`;
@@ -1009,7 +1018,7 @@ ${notesForFile}
       const safeCidForFile = sanitizeForFilename(funnel.cid);
 
       if (ccTracking.head.trim()) { await writeFile(`funnel-tracking_${safeCidForFile}_${channelForFile}_head.html`, ccTracking.head); count++; }
-      if (ccTracking.body.trim()) { await writeFile(`funnel-tracking_${safeCidForFile}_${channelForFile}_body.js`, ccTracking.body); count++; }
+      if (ccTracking.body.trim()) { await writeFile(`funnel-tracking_${safeCidForFile}_${channelForFile}_body.html`, ccTracking.body); count++; }
 
       await writeReadme(funnel, channelInfo, ccTracking);
 
