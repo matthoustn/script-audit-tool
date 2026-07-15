@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NativePath Funnel Script Logger</title>
+<style>
+  :root {
+    --np-blue-900: #004175;
+    --np-blue-700: #0061b4;
+    --np-blue-300: #6dceff;
+    --np-blue-100: #dcf0ff;
+    --np-neutral-100: #f6f0ea;
+    --np-gray-200: #e5e7eb;
+    --np-gray-400: #9ca3af;
+    --np-gray-500: #6b7280;
+    --np-gray-700: #374151;
+    --np-gray-800: #1F2937;
+    --np-black: #000000;
+    --np-white: #ffffff;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--np-neutral-100);
+    color: var(--np-black);
+    padding-bottom: 100px;
+  }
+
+  header.app-header { background: var(--np-blue-900); color: var(--np-white); padding: 18px 24px; }
+  header.app-header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header.app-header p { margin: 4px 0 0; font-size: 13px; color: var(--np-blue-100); }
+
+  .container { max-width: 960px; margin: 0 auto; padding: 20px; }
+
+  .card { background: var(--np-white); border: 1px solid var(--np-gray-200); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+  .card h2 { color: var(--np-blue-900); font-size: 16px; margin: 0 0 14px; display: flex; align-items: center; justify-content: space-between; }
+
+  .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+
+  label { display: block; font-size: 12px; font-weight: 600; color: var(--np-gray-700); margin-bottom: 4px; }
+
+  input[type="text"], input[type="date"], select, textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--np-gray-400); border-radius: 6px;
+    font-size: 13px; font-family: inherit; background: var(--np-white); color: var(--np-black);
+  }
+
+  textarea { resize: vertical; min-height: 90px; font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.5; }
+
+  .folder-row { margin-top: 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+  .btn { border: none; border-radius: 6px; padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .btn-primary { background: var(--np-blue-900); color: var(--np-white); }
+  .btn-primary:hover { background: var(--np-blue-700); }
+  .btn-secondary { background: var(--np-blue-100); color: var(--np-blue-900); }
+  .btn-secondary:hover { background: var(--np-blue-900); color: var(--np-white); }
+  .btn-danger { background: var(--np-gray-200); color: var(--np-gray-700); }
+  .btn-danger:hover { background: #f3c6c6; color: #7a1c1c; }
+
+  .plus-btn {
+    width: 34px; height: 34px; border-radius: 50%; background: var(--np-blue-900); color: var(--np-white);
+    border: none; font-size: 18px; line-height: 1; cursor: pointer;
+  }
+  .plus-btn:hover { background: var(--np-blue-700); }
+
+  .folder-status { font-size: 12px; color: var(--np-gray-500); }
+  .folder-status.active { color: var(--np-blue-900); font-weight: 600; }
+
+  .section-desc { font-size: 12px; color: var(--np-gray-500); margin: -8px 0 14px; }
+
+  .cc-tracking-block {
+    border: 2px solid var(--np-blue-900); background: var(--np-blue-100); border-radius: 8px; padding: 16px; margin-bottom: 18px;
+  }
+  .cc-tracking-block .block-title {
+    color: var(--np-blue-900); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 10px;
+  }
+
+  details.page-entry {
+    border: 1px solid var(--np-gray-200); border-radius: 6px; background: var(--np-white); transition: border-color .12s, opacity .12s;
+  }
+  details.page-entry.dragging { opacity: 0.4; }
+  details.page-entry.drag-over-top { border-top: 3px solid var(--np-blue-900); }
+  details.page-entry.drag-over-bottom { border-bottom: 3px solid var(--np-blue-900); }
+  details.page-entry.force-collapsed > .entry-body { display: none !important; }
+
+  details.page-entry summary {
+    padding: 10px 14px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--np-blue-900);
+    display: flex; align-items: center; justify-content: space-between; list-style: none;
+  }
+  details.page-entry summary::-webkit-details-marker { display: none; }
+  .summary-left { display: flex; align-items: center; gap: 8px; }
+  .drag-handle { cursor: grab; color: var(--np-gray-400); font-size: 15px; user-select: none; padding: 2px 4px; }
+  .drag-handle:active { cursor: grabbing; }
+
+  details.page-entry .entry-body { padding: 14px; border-top: 1px solid var(--np-gray-200); display: flex; flex-direction: column; gap: 10px; }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .row-2 { grid-template-columns: 1fr; } }
+
+  .custom-file-row { border: 1px dashed var(--np-gray-400); border-radius: 6px; padding: 10px; margin-top: 6px; }
+  .custom-file-row .cf-meta { display: flex; gap: 8px; margin-bottom: 8px; }
+  .custom-file-row .cf-meta input { flex: 2; }
+  .custom-file-row .cf-meta select { flex: 1; }
+
+  .entry-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+
+  .small-link { background: none; border: none; color: var(--np-blue-900); font-size: 12px; font-weight: 600; cursor: pointer; padding: 0; }
+  .small-link:hover { text-decoration: underline; }
+
+  .remove-link { background: none; border: none; color: #b04141; font-size: 12px; font-weight: 600; cursor: pointer; padding: 0; }
+
+  .empty-msg { font-size: 12px; color: var(--np-gray-500); }
+
+  .insert-slot { position: relative; height: 16px; margin: 2px 0; border-radius: 4px; transition: background .12s; }
+  .insert-slot:hover { background: var(--np-blue-100); }
+  .insert-slot .insert-plus {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(0.6);
+    opacity: 0; transition: opacity .12s, transform .12s; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--np-blue-900); color: var(--np-white); border: none; font-size: 15px; line-height: 1; cursor: pointer; z-index: 5;
+  }
+  .insert-slot:hover .insert-plus { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .insert-slot .insert-plus:hover { background: var(--np-blue-700); }
+
+  footer.save-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; background: var(--np-white); border-top: 1px solid var(--np-gray-200);
+    padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; z-index: 999;
+  }
+  #saveStatus { font-size: 12px; color: var(--np-gray-500); flex: 1; }
+
+  .useful-links {
+    background: var(--np-blue-100);
+    border: 1px solid var(--np-blue-300);
+    padding: 12px 14px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 14px;
+  }
+  .useful-links p {
+    line-height: normal;
+    margin: 0;
+    font-weight: 700;
+    color: var(--np-blue-900);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .useful-links a {
+    text-decoration: none;
+    color: var(--np-blue-900);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .useful-links a:hover {
+    text-decoration: underline;
+    color: var(--np-blue-700);
+  }
+
+  /* searchable product dropdown */
+  .prod-search-wrap { position: relative; }
+  .prod-clear {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--np-gray-400); cursor: pointer; font-size: 13px;
+  }
+  .prod-clear:hover { color: var(--np-gray-700); }
+  .prod-dd {
+    display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--np-white);
+    border: 1px solid var(--np-gray-400); border-radius: 6px; max-height: 260px; overflow-y: auto;
+    z-index: 50; margin-top: 4px; box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+  }
+  .pd-group { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--np-gray-500); background: var(--np-neutral-100); padding: 6px 10px; }
+  .pd-item { padding: 8px 10px; font-size: 13px; cursor: pointer; }
+  .pd-item:hover, .pd-item.active { background: var(--np-blue-100); color: var(--np-blue-900); }
+  .pd-empty { padding: 10px; font-size: 12px; color: var(--np-gray-500); }
+
+  /* modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; z-index: 2000; }
+  .modal-box { background: var(--np-white); border-radius: 10px; padding: 22px 24px; max-width: 420px; width: 90%; box-shadow: 0 8px 28px rgba(0,0,0,0.25); }
+  .modal-box p { font-size: 14px; color: var(--np-gray-800); margin: 0 0 18px; line-height: 1.5; white-space: pre-line; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+  .modal-spinner {
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 4px solid var(--np-blue-100); border-top-color: var(--np-blue-900);
+    margin: 0 auto 16px; animation: modal-spin 0.8s linear infinite;
+  }
+  @keyframes modal-spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>NativePath Funnel Script Logger</h1>
+  <p>Local tool · writes directly to a folder on your machine · no server, no upload</p>
+</header>
+
+<div class="container">
+
+  <!-- FUNNEL INFO -->
+  <div class="card">
+    <h2>Funnel Info</h2>
+    <div class="useful-links">
+        <p>Useful Links</p>
+        <a href="https://docs.google.com/spreadsheets/d/1mPqOTtepnN-0UP_Ci9IwIIDa7K7NeTpfA4n8BRuo8jY/edit?usp=sharing" target="_blank" rel="noopener">🔗 Link to LPID by CID Matrix</a>
+    </div>
+    <div class="field-grid">
+      <div>
+        <label for="f-cid">CID</label>
+        <input type="text" id="f-cid" placeholder="571">
+      </div>
+      <div>
+        <label for="f-lpid">LPID</label>
+        <input type="text" id="f-lpid" placeholder="3241">
+      </div>
+      <div>
+        <label for="f-date">Date Captured</label>
+        <input type="date" id="f-date">
+      </div>
+      <div>
+        <label for="f-channel">Channel Type</label>
+        <select id="f-channel">
+          <optgroup label="General Retention">
+            <option value="SMS/EML/ABDN">SMS / EML / ABDN</option>
+            <option value="SMS">SMS</option>
+            <option value="EML">EML</option>
+            <option value="ABDN">ABDN</option>
+          </optgroup>
+          <optgroup label="Subscription">
+            <option value="SUB">SUB</option>
+          </optgroup>
+          <optgroup label="Paid Media">
+            <option value="EXT">EXT</option>
+            <option value="META">META</option>
+          </optgroup>
+          <optgroup label="Other">
+            <option value="AMEER">Ameer</option>
+            <option value="INTERNAL_GOOGLE">Internal Google</option>
+            <option value="OTHER">Other</option>
+          </optgroup>
+        </select>
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label for="f-title">Product Name</label>
+        <div class="prod-search-wrap">
+          <input type="text" id="f-title" placeholder="Search or type a product name..." autocomplete="off">
+          <button type="button" class="prod-clear" id="prodClear">✕</button>
+          <div class="prod-dd" id="prodDd"></div>
+        </div>
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label for="f-lp-title">Landing Page Title (optional)</label>
+        <input type="text" id="f-lp-title" placeholder="e.g. Synbiotic Special Offer">
+      </div>
+      <div id="f-channel-other-wrap" style="display:none; grid-column: 1 / -1;">
+        <label for="f-channel-other">Specify Channel</label>
+        <input type="text" id="f-channel-other" placeholder="Channel name">
+      </div>
+    </div>
+
+    <div class="folder-row">
+      <button class="btn btn-primary" id="btnChooseFolder">Choose Working Folder &amp; Create Project</button>
+      <span class="folder-status" id="folderStatus">No folder selected yet</span>
+    </div>
+
+    <div id="notesWrap" style="margin-top:14px;"></div>
+  </div>
+
+  <!-- INSTAPAGE -->
+  <div class="card">
+    <h2>Instapage Pages
+      <button class="plus-btn" id="btnAddInstapage" title="Add page to end">+</button>
+    </h2>
+    <p class="section-desc">Landing Page → Sales Page. Drag ⠿ to reorder, hover between pages to insert one there.</p>
+    <div id="instapageList"></div>
+  </div>
+
+  <!-- CHECKOUTCHAMP -->
+  <div class="card">
+    <h2>CheckoutChamp Pages
+      <button class="plus-btn" id="btnAddCheckoutChamp" title="Add page to end">+</button>
+    </h2>
+    <p class="section-desc">Checkout → Upsell 1 → Downsell 1 → Upsell 2 → Downsell 2 → etc. Drag ⠿ to reorder, hover between pages to insert one there.</p>
+
+    <div class="cc-tracking-block">
+      <div class="block-title">Funnel-Level Tracking Script (CheckoutChamp)</div>
+      <div class="row-2">
+        <div>
+          <label>CID</label>
+          <input type="text" id="cc-cid-display" disabled placeholder="(from Funnel Info above)">
+        </div>
+        <div></div>
+      </div>
+      <div class="row-2" style="margin-top:10px;">
+        <div>
+          <label for="cc-head">Head Tracking Script</label>
+          <textarea id="cc-head" placeholder="Paste headTrackingCode here"></textarea>
+        </div>
+        <div>
+          <label for="cc-body">Body Tracking Script</label>
+          <textarea id="cc-body" placeholder="Paste bodyTrackingCode here"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div id="checkoutchampList"></div>
+  </div>
+
+</div>
+
+<footer class="save-bar">
+  <span id="saveStatus">No folder selected.</span>
+  <div style="display:flex; gap:10px;">
+    <button class="btn btn-danger" id="btnClear">Clear All</button>
+    <button class="btn btn-primary" id="btnSave">Save Project</button>
+  </div>
+</footer>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <div id="modalSpinner" class="modal-spinner" style="display:none;"></div>
+    <p id="modalMessage"></p>
+    <div class="modal-actions" id="modalActions">
+      <button class="btn btn-secondary" id="modalCancelBtn" style="display:none;">Cancel</button>
+      <button class="btn btn-primary" id="modalConfirmBtn">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const TYPE_LABELS = {
+    LP: 'Landing Page', INT: 'Interstitial', SP: 'Sales Page',
+    CP: 'Checkout Page', US: 'Upsell', DS: 'Downsell', TY: 'Thank You Page'
+  };
+  const TYPE_OPTIONS = Object.keys(TYPE_LABELS);
+
+  const PRODUCTS = [
+    { group: 'Collagen — Bag & Stick Pack', items: [
+      { l: 'Original Collagen Peptides — 56s Bag' },
+      { l: 'Original Collagen Peptides — Stick Packs' }
+    ]},
+    { group: 'Collagen — Jar', items: [
+      { l: 'Bone Health Collagen Peptides' },
+      { l: 'Chocolate Collagen Peptides' },
+      { l: 'Joint Health Collagen Peptides' },
+      { l: 'Original Collagen Peptides — 25s Jar' },
+      { l: 'Peach Collagen Peptides' },
+      { l: 'Vanilla Bean Collagen Peptides' },
+      { l: 'Wild Berry Collagen Peptides' }
+    ]},
+    { group: 'Collagen PM — Jar', items: [
+      { l: 'Chocolate Collagen PM' },
+      { l: 'Honey Chamomile Collagen PM' },
+      { l: 'Lemon Collagen PM' }
+    ]},
+    { group: 'Creamers & Lattes — Jar', items: [
+      { l: 'French Vanilla Coffee Creamer' },
+      { l: 'Hazelnut Coffee Creamer' },
+      { l: 'Matcha Collagen Latte' },
+      { l: 'Mocha Latte Coffee Creamer' },
+      { l: 'Vanilla Chai Coffee Creamer' }
+    ]},
+    { group: 'Hydrate — Jar', items: [
+      { l: 'Mixed Berry Native Hydrate' },
+      { l: 'Peach Mango Native Hydrate' },
+      { l: 'Tangerine Native Hydrate' }
+    ]},
+    { group: 'Hydrate — Stick Packs', items: [
+      { l: 'Native Hydrate — Variety Stick Packs' },
+      { l: 'Mixed Berry Hydrate — Stick Packs' },
+      { l: 'Peach Mango Hydrate — Stick Packs' },
+      { l: 'Tangerine Hydrate — Stick Packs' }
+    ]},
+    { group: 'Protein — Bag', items: [
+      { l: 'Complete Protein — Chocolate' },
+      { l: 'Complete Protein — Vanilla' }
+    ]},
+    { group: 'Other Powders — Bag', items: [
+      { l: 'Adaptogen Drink | Native Mind' }
+    ]},
+    { group: 'Other Powders — Jar', items: [
+      { l: 'Baobab Powder | Native Fiber' },
+      { l: 'Native Colostrum' },
+      { l: 'Native Creatine' },
+      { l: 'Native Greens' },
+      { l: 'Native NAC' },
+      { l: 'MCT Powder' },
+      { l: 'Skin Renewal' }
+    ]},
+    { group: 'Softgels & Capsules', items: [
+      { l: 'Antarctic Krill Oil' },
+      { l: 'Bladder Health' },
+      { l: 'Brain Health' },
+      { l: 'Collagen Capsules | Collagen Care+' },
+      { l: 'CoQ10 Complex' },
+      { l: 'Eye Health' },
+      { l: 'Native Balance (Magnesium)' },
+      { l: 'Native Berberine' },
+      { l: 'Native Sleep' },
+      { l: 'Native Synbiotic' },
+      { l: 'Organ Complex' },
+      { l: 'Organic Mushroom Complex' },
+      { l: 'Total Turmeric' },
+      { l: 'Activated Charcoal' }
+    ]},
+    { group: 'Liquid', items: [
+      { l: 'Liposomal Vitamin C' },
+      { l: 'Liposomal Multivitamin' },
+      { l: 'Native Minerals' },
+      { l: 'Vitamin D3+K2 Tincture — 1oz' },
+      { l: 'Vitamin D3+K2 Tincture — 4oz' }
+    ]}
+  ];
+
+  let projectHandle = null;
+  let pages = [];
+  let pageIdCounter = 1;
+  let customIdCounter = 1;
+  let draggedPageId = null;
+  let suppressToggleSync = false;
+  let prodActiveIndex = -1;
+  let prodBlurTimeout = null;
+  let notesValue = '';
+  let notesVisible = false;
+  const DEFAULT_NOTES_PLACEHOLDER = '(add manual notes here — preserved across re-saves)';
+
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Modal ----------
+
+  function showModal({ message, confirmText = 'OK', cancelText = null, onConfirm, onCancel }) {
+    $('modalSpinner').style.display = 'none';
+    $('modalActions').style.display = 'flex';
+    $('modalMessage').textContent = message;
+    $('modalConfirmBtn').textContent = confirmText;
+    $('modalConfirmBtn').onclick = function () {
+      hideModal();
+      if (onConfirm) onConfirm();
+    };
+    if (cancelText) {
+      $('modalCancelBtn').style.display = 'inline-block';
+      $('modalCancelBtn').textContent = cancelText;
+      $('modalCancelBtn').onclick = function () {
+        hideModal();
+        if (onCancel) onCancel();
+      };
+    } else {
+      $('modalCancelBtn').style.display = 'none';
+      $('modalCancelBtn').onclick = null;
+    }
+    $('modalOverlay').style.display = 'flex';
+  }
+  function showLoadingModal(message) {
+    $('modalSpinner').style.display = 'block';
+    $('modalActions').style.display = 'none';
+    $('modalMessage').textContent = message;
+    $('modalOverlay').style.display = 'flex';
+  }
+  function hideModal() { $('modalOverlay').style.display = 'none'; }
+
+  // ---------- Funnel / channel info ----------
+
+  function getFunnelInfo() {
+    return {
+      cid: $('f-cid').value.trim(),
+      lpid: $('f-lpid').value.trim(),
+      date: $('f-date').value.trim(),
+      title: $('f-title').value.trim(),
+      lpTitle: $('f-lp-title').value.trim()
+    };
+  }
+
+  function getChannelInfo() {
+    return { channel: $('f-channel').value, channelOther: $('f-channel-other').value };
+  }
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function pageFileBase(page, funnel) { return `${pad2(page.order)}_${page.type}_${sanitizeForFilename(funnel.cid)}_${sanitizeForFilename(funnel.lpid)}`; }
+  function sanitizeForFilename(str) {
+    return String(str || '')
+      .replace(/[<>:"/\\|?*\x00-\x1F]/g, '-')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function buildFolderName(funnel, channelInfo) {
+    const channelDisplay = channelInfo.channel === 'OTHER' ? (channelInfo.channelOther || 'Other') : channelInfo.channel;
+    const safeCid = sanitizeForFilename(funnel.cid);
+    const safeLpid = sanitizeForFilename(funnel.lpid);
+    const safeChannel = sanitizeForFilename(channelDisplay);
+    const safeTitle = sanitizeForFilename(funnel.title);
+    const safeDate = sanitizeForFilename(funnel.date);
+    let name = `${safeCid}_${safeLpid} - ${safeChannel}`;
+    if (funnel.lpTitle) name += ` · ${sanitizeForFilename(funnel.lpTitle)}`;
+    name += ` - ${safeTitle} - ${safeDate}`;
+    return name;
+  }
+  function typeLabel(t) { return TYPE_LABELS[t] || t; }
+  function findPage(id) { return pages.find(p => String(p.id) === String(id)); }
+
+  function assumeType(section, idx) {
+    if (section === 'instapage') return idx === 0 ? 'LP' : 'SP';
+    if (idx === 0) return 'CP';
+    const n = idx - 1;
+    return (n % 2 === 0) ? 'US' : 'DS';
+  }
+
+  function renumberAll() {
+    const instapagePages = pages.filter(p => p.section === 'instapage');
+    const ccPages = pages.filter(p => p.section === 'checkoutchamp');
+    let counter = 1;
+    [...instapagePages, ...ccPages].forEach(p => { p.order = counter++; });
+  }
+
+  // ---------- Notes UI ----------
+
+  function renderNotesField() {
+    const wrap = $('notesWrap');
+    if (notesVisible || notesValue) {
+      wrap.innerHTML = `<label>Notes</label><textarea id="f-notes" placeholder="Manual notes — preserved across saves">${notesValue}</textarea>`;
+    } else {
+      wrap.innerHTML = `<button type="button" class="small-link" id="notesToggle">+ Add Notes</button>`;
+    }
+  }
+
+  // ---------- Product search dropdown ----------
+
+  function renderProductDropdown(filterText) {
+    const tokens = (filterText || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let html = '';
+    PRODUCTS.forEach(group => {
+      const matches = group.items.filter(it => {
+        const label = it.l.toLowerCase();
+        return tokens.every(t => label.includes(t));
+      });
+      if (!matches.length) return;
+      html += `<div class="pd-group">${group.group}</div>`;
+      matches.forEach(it => { html += `<div class="pd-item" data-l="${it.l}">${it.l}</div>`; });
+    });
+    if (!html) html = `<div class="pd-empty">No matches — your typed text will be used as-is</div>`;
+    $('prodDd').innerHTML = html;
+  }
+  function openProdDd() { $('prodDd').style.display = 'block'; }
+  function closeProdDd() { $('prodDd').style.display = 'none'; prodActiveIndex = -1; }
+  function updateProdActive(items) {
+    items.forEach((it, i) => it.classList.toggle('active', i === prodActiveIndex));
+    if (items[prodActiveIndex]) items[prodActiveIndex].scrollIntoView({ block: 'nearest' });
+  }
+  function navProds(e) {
+    const items = Array.from(document.querySelectorAll('#prodDd .pd-item'));
+    if (!items.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); prodActiveIndex = Math.min(prodActiveIndex + 1, items.length - 1); updateProdActive(items); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); prodActiveIndex = Math.max(prodActiveIndex - 1, 0); updateProdActive(items); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (prodActiveIndex >= 0 && items[prodActiveIndex]) $('f-title').value = items[prodActiveIndex].getAttribute('data-l');
+      closeProdDd();
+    } else if (e.key === 'Escape') { closeProdDd(); }
+  }
+
+  // ---------- Page rendering ----------
+
+  function typeSelectHTML(selected) {
+    return TYPE_OPTIONS.map(t => `<option value="${t}" ${t === selected ? 'selected' : ''}>${t} — ${TYPE_LABELS[t]}</option>`).join('');
+  }
+
+  function renderCustomFile(cf) {
+    return `
+      <div class="custom-file-row" data-cf-id="${cf.id}">
+        <div class="cf-meta">
+          <input type="text" class="cf-name" placeholder="file name (e.g. utm-fallback)" value="${cf.name}">
+          <select class="cf-ext">
+            <option value="" ${cf.ext === '' ? 'selected' : ''}>(no extension)</option>
+            <option value="html" ${cf.ext === 'html' ? 'selected' : ''}>.html</option>
+            <option value="js" ${cf.ext === 'js' ? 'selected' : ''}>.js</option>
+            <option value="css" ${cf.ext === 'css' ? 'selected' : ''}>.css</option>
+            <option value="json" ${cf.ext === 'json' ? 'selected' : ''}>.json</option>
+            <option value="txt" ${cf.ext === 'txt' ? 'selected' : ''}>.txt</option>
+          </select>
+          <button class="remove-link cf-remove">Remove</button>
+        </div>
+        <textarea class="cf-content" placeholder="File content">${cf.content}</textarea>
+      </div>
+    `;
+  }
+
+  function renderLabelField(page) {
+    if (page.labelVisible || page.label) {
+      return `<label>Label (optional, for reference only)</label>
+        <input type="text" class="p-label" placeholder="e.g. Collagen Special Offer" value="${page.label}">`;
+    }
+    return `<label>&nbsp;</label><button type="button" class="small-link label-toggle-link">+ Add label</button>`;
+  }
+
+  function renderPageEntry(page) {
+    const custom = page.custom.map(renderCustomFile).join('');
+    const isOpen = page.open !== false;
+    return `
+      <details class="page-entry" data-page-id="${page.id}" ${isOpen ? 'open' : ''}>
+        <summary>
+          <span class="summary-left">
+            <span class="drag-handle" draggable="true" title="Drag to reorder">⠿</span>
+            <span>#${pad2(page.order)} · ${page.type} · ${TYPE_LABELS[page.type]}${page.label ? ' — ' + page.label : ''}</span>
+          </span>
+          <button class="remove-link entry-remove" title="Remove page" onclick="event.preventDefault();">Remove</button>
+        </summary>
+        <div class="entry-body">
+          <div class="row-2">
+            <div>
+              <label>Page Type</label>
+              <select class="p-type">${typeSelectHTML(page.type)}</select>
+            </div>
+            <div>${renderLabelField(page)}</div>
+          </div>
+          <div>
+            <label>Live URL (optional — for README reference)</label>
+            <input type="text" class="p-url" placeholder="https://..." value="${page.url}">
+          </div>
+          <div class="row-2">
+            <div>
+              <label>Header Script (head.html)</label>
+              <textarea class="p-header" placeholder="Paste head/tracking code here">${page.header}</textarea>
+            </div>
+            <div>
+              <label>Body Script (body.js)</label>
+              <textarea class="p-body" placeholder="Paste body script here">${page.body}</textarea>
+            </div>
+          </div>
+          <div class="custom-files-wrap">${custom}</div>
+          <div class="entry-actions">
+            <button class="small-link add-custom">+ Add custom file</button>
+          </div>
+        </div>
+      </details>
+    `;
+  }
+
+  function renderInsertSlot(section, afterPageId) {
+    return `<div class="insert-slot" data-section="${section}" data-after="${afterPageId}"><button class="insert-plus" title="Insert page here">+</button></div>`;
+  }
+
+  function renderSection(section) {
+    const container = section === 'instapage' ? $('instapageList') : $('checkoutchampList');
+    const list = pages.filter(p => p.section === section);
+    if (!list.length) {
+      container.innerHTML = `<p class="empty-msg">No pages added yet. Use the + button above to start.</p>`;
+      return;
+    }
+    let html = '';
+    list.forEach(page => { html += renderPageEntry(page); html += renderInsertSlot(section, page.id); });
+    container.innerHTML = html;
+  }
+
+  function renderAll() {
+    renumberAll();
+    renderSection('instapage');
+    renderSection('checkoutchamp');
+  }
+
+  // ---------- State sync ----------
+
+  function syncPageFromDOM(pageEl) {
+    const id = pageEl.getAttribute('data-page-id');
+    const page = findPage(id);
+    if (!page) return;
+    page.type = pageEl.querySelector('.p-type').value;
+    const labelInput = pageEl.querySelector('.p-label');
+    if (labelInput) page.label = labelInput.value;
+    page.url = pageEl.querySelector('.p-url').value;
+    page.header = pageEl.querySelector('.p-header').value;
+    page.body = pageEl.querySelector('.p-body').value;
+    pageEl.querySelectorAll('.custom-file-row').forEach(row => {
+      const cfId = row.getAttribute('data-cf-id');
+      const cf = page.custom.find(c => String(c.id) === String(cfId));
+      if (!cf) return;
+      cf.name = row.querySelector('.cf-name').value;
+      cf.ext = row.querySelector('.cf-ext').value;
+      cf.content = row.querySelector('.cf-content').value;
+    });
+  }
+  function syncAllPagesFromDOM() { document.querySelectorAll('.page-entry').forEach(syncPageFromDOM); }
+  function syncNotesFromDOM() {
+    const el = $('f-notes');
+    if (el) notesValue = el.value;
+  }
+
+  // ---------- Mutations ----------
+
+  function newPageObject(section, indexInSection) {
+    return {
+      id: pageIdCounter++, section, type: assumeType(section, indexInSection), typeManual: false,
+      open: true, labelVisible: false, label: '', url: '', header: '', body: '', custom: []
+    };
+  }
+  function addPage(section) {
+    syncAllPagesFromDOM();
+    const idx = pages.filter(p => p.section === section).length;
+    pages.push(newPageObject(section, idx));
+    renderAll();
+  }
+  function insertPageAfter(section, afterPageId) {
+    syncAllPagesFromDOM();
+    const sectionIdx = pages.filter(p => p.section === section).findIndex(p => String(p.id) === String(afterPageId)) + 1;
+    const newPage = newPageObject(section, sectionIdx);
+    const idx = pages.findIndex(p => String(p.id) === String(afterPageId));
+    if (idx === -1) pages.push(newPage); else pages.splice(idx + 1, 0, newPage);
+    renderAll();
+  }
+  function movePage(draggedId, targetId, insertAfter) {
+    syncAllPagesFromDOM();
+    const draggedPage = findPage(draggedId);
+    const targetPage = findPage(targetId);
+    if (!draggedPage || !targetPage || draggedPage.section !== targetPage.section) {
+      return;
+    }
+    const fromIndex = pages.findIndex(p => String(p.id) === String(draggedId));
+    if (fromIndex === -1) return;
+    pages.splice(fromIndex, 1);
+    let toIndex = pages.findIndex(p => String(p.id) === String(targetId));
+    if (toIndex === -1) pages.push(draggedPage);
+    else { if (insertAfter) toIndex += 1; pages.splice(toIndex, 0, draggedPage); }
+    renderAll();
+  }
+
+  // ---------- Event delegation ----------
+
+  document.addEventListener('click', function (e) {
+    if (e.target.classList.contains('add-custom')) {
+      e.preventDefault();
+      const pageEl = e.target.closest('.page-entry');
+      syncPageFromDOM(pageEl);
+      const page = findPage(pageEl.getAttribute('data-page-id'));
+      page.custom.push({ id: customIdCounter++, name: '', ext: '', content: '' });
+      renderAll();
+    }
+    if (e.target.classList.contains('cf-remove')) {
+      e.preventDefault();
+      const pageEl = e.target.closest('.page-entry');
+      syncPageFromDOM(pageEl);
+      const page = findPage(pageEl.getAttribute('data-page-id'));
+      const cfId = e.target.closest('.custom-file-row').getAttribute('data-cf-id');
+      page.custom = page.custom.filter(c => String(c.id) !== String(cfId));
+      renderAll();
+    }
+    if (e.target.classList.contains('entry-remove')) {
+      e.preventDefault(); e.stopPropagation();
+      const pageEl = e.target.closest('.page-entry');
+      const id = pageEl.getAttribute('data-page-id');
+      if (confirm('Remove this page entry? This does not delete files already saved to disk.')) {
+        syncAllPagesFromDOM();
+        pages = pages.filter(p => String(p.id) !== String(id));
+        renderAll();
+      }
+    }
+    if (e.target.classList.contains('insert-plus')) {
+      e.preventDefault();
+      const slot = e.target.closest('.insert-slot');
+      insertPageAfter(slot.getAttribute('data-section'), slot.getAttribute('data-after'));
+    }
+    if (e.target.classList.contains('label-toggle-link')) {
+      e.preventDefault();
+      const pageEl = e.target.closest('.page-entry');
+      syncPageFromDOM(pageEl);
+      const page = findPage(pageEl.getAttribute('data-page-id'));
+      page.labelVisible = true;
+      renderAll();
+    }
+    if (e.target.id === 'notesToggle') {
+      e.preventDefault();
+      notesVisible = true;
+      renderNotesField();
+      const el = $('f-notes');
+      if (el) el.focus();
+    }
+  });
+
+  document.addEventListener('change', function (e) {
+    if (e.target.classList.contains('p-type')) {
+      const pageEl = e.target.closest('.page-entry');
+      const page = findPage(pageEl.getAttribute('data-page-id'));
+      if (page) page.typeManual = true;
+    }
+    const pageEl = e.target.closest('.page-entry');
+    if (pageEl) syncPageFromDOM(pageEl);
+    if (e.target.id === 'f-notes') syncNotesFromDOM();
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'f-notes') syncNotesFromDOM();
+  });
+
+  document.addEventListener('toggle', function (e) {
+    if (suppressToggleSync) return;
+    const entry = e.target.closest && e.target.closest('.page-entry');
+    if (!entry) return;
+    const page = findPage(entry.getAttribute('data-page-id'));
+    if (page) page.open = entry.open;
+  }, true);
+
+  document.addEventListener('dragstart', function (e) {
+    if (!e.target.classList.contains('drag-handle')) return;
+    const entry = e.target.closest('.page-entry');
+    draggedPageId = entry.getAttribute('data-page-id');
+    entry.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', draggedPageId); } catch (err) {}
+  });
+  document.addEventListener('dragend', function () {
+    document.querySelectorAll('.page-entry.dragging').forEach(el => el.classList.remove('dragging'));
+    document.querySelectorAll('.drag-over-top, .drag-over-bottom').forEach(el => el.classList.remove('drag-over-top', 'drag-over-bottom'));
+    document.querySelectorAll('.page-entry.force-collapsed').forEach(el => el.classList.remove('force-collapsed'));
+    draggedPageId = null;
+  });
+  document.addEventListener('dragover', function (e) {
+    if (!draggedPageId) return;
+    const entry = e.target.closest('.page-entry');
+    if (!entry) return;
+    e.preventDefault();
+    const rect = entry.getBoundingClientRect();
+    const midpoint = rect.top + rect.height / 2;
+    document.querySelectorAll('.drag-over-top, .drag-over-bottom').forEach(el => el.classList.remove('drag-over-top', 'drag-over-bottom'));
+    if (e.clientY < midpoint) entry.classList.add('drag-over-top'); else entry.classList.add('drag-over-bottom');
+  });
+  document.addEventListener('drop', function (e) {
+    if (!draggedPageId) return;
+    const entry = e.target.closest('.page-entry');
+    if (!entry) return;
+    e.preventDefault();
+    const targetId = entry.getAttribute('data-page-id');
+    if (targetId === draggedPageId) return;
+    const insertAfter = entry.classList.contains('drag-over-bottom');
+    movePage(draggedPageId, targetId, insertAfter);
+  });
+
+  $('btnAddInstapage').addEventListener('click', () => addPage('instapage'));
+  $('btnAddCheckoutChamp').addEventListener('click', () => addPage('checkoutchamp'));
+
+  $('f-channel').addEventListener('change', function () {
+    $('f-channel-other-wrap').style.display = this.value === 'OTHER' ? 'block' : 'none';
+  });
+  $('f-cid').addEventListener('input', function () { $('cc-cid-display').value = this.value; });
+
+  // product search wiring
+  $('f-title').addEventListener('focus', function () { if (prodBlurTimeout) clearTimeout(prodBlurTimeout); renderProductDropdown(this.value); openProdDd(); });
+  $('f-title').addEventListener('input', function () { if (prodBlurTimeout) clearTimeout(prodBlurTimeout); prodActiveIndex = -1; renderProductDropdown(this.value); openProdDd(); });
+  $('f-title').addEventListener('blur', function () { prodBlurTimeout = setTimeout(closeProdDd, 160); });
+  $('f-title').addEventListener('keydown', navProds);
+  $('prodClear').addEventListener('click', function () { $('f-title').value = ''; $('f-title').focus(); });
+  document.addEventListener('mousedown', function (e) {
+    if (e.target.classList.contains('pd-item')) {
+      $('f-title').value = e.target.getAttribute('data-l');
+      closeProdDd();
+    }
+  });
+
+  // ---------- Folder handling ----------
+
+  async function readReadmeNotes(handle) {
+    try {
+      const fh = await handle.getFileHandle('README.md');
+      const file = await fh.getFile();
+      const text = await file.text();
+      const match = text.match(/<!-- NOTES:START -->([\s\S]*?)<!-- NOTES:END -->/);
+      if (match) {
+        const extracted = match[1].trim();
+        return extracted === DEFAULT_NOTES_PLACEHOLDER ? '' : extracted;
+      }
+    } catch (e) { /* no existing README */ }
+    return '';
+  }
+
+  async function finalizeFolderSelection(root, folderName) {
+    const handle = await root.getDirectoryHandle(folderName, { create: true });
+    projectHandle = handle;
+    notesValue = await readReadmeNotes(handle);
+    notesVisible = !!notesValue;
+    renderNotesField();
+    $('folderStatus').textContent = `Project folder ready: ${folderName}`;
+    $('folderStatus').classList.add('active');
+    $('saveStatus').textContent = `Folder selected. Ready to save.`;
+  }
+
+  $('btnChooseFolder').addEventListener('click', async function () {
+    const funnel = getFunnelInfo();
+    if (!funnel.cid || !funnel.lpid || !funnel.title || !funnel.date) {
+      showModal({ message: 'Fill in CID, LPID, Date, and Title before choosing a folder.' });
+      return;
+    }
+    if (!window.showDirectoryPicker) {
+      showModal({ message: 'Your browser does not support direct folder access. Use Chrome or Edge.' });
+      return;
+    }
+    try {
+      const root = await window.showDirectoryPicker();
+      const channelInfo = getChannelInfo();
+      const folderName = buildFolderName(funnel, channelInfo);
+
+      let exists = true;
+      try { await root.getDirectoryHandle(folderName); } catch (e) { exists = false; }
+
+      if (exists) {
+        showModal({
+          message: `A project folder named "${folderName}" already exists.\nContinue and use/update it?`,
+          confirmText: 'Continue',
+          cancelText: 'Cancel',
+          onConfirm: () => finalizeFolderSelection(root, folderName)
+        });
+      } else {
+        await finalizeFolderSelection(root, folderName);
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        console.error(err);
+        showModal({ message: 'Could not access folder: ' + err.message });
+      }
+    }
+  });
+
+  async function writeFile(name, content) {
+    const fh = await projectHandle.getFileHandle(name, { create: true });
+    const writable = await fh.createWritable();
+    await writable.write(content);
+    await writable.close();
+  }
+
+  async function writeReadme(funnel, channelInfo, ccTracking) {
+    renumberAll();
+    const sorted = [...pages].sort((a, b) => a.order - b.order);
+
+    const flowLines = sorted.map(p => {
+      const base = pageFileBase(p, funnel);
+      const headerStatus = p.header.trim() ? '✓' : '(no header script found)';
+      const bodyStatus = p.body.trim() ? '✓' : '(no body script found)';
+      let line = `${p.order}. **${p.type}** — ${typeLabel(p.type)} — header ${headerStatus}, body ${bodyStatus} (\`${base}_*\`)`;
+      if (p.url) line += ` — [Source](${p.url})`;
+      if (p.custom.length) {
+        const names = p.custom.filter(c => c.content.trim()).map(c => `\`${base}_${c.name || 'custom'}${c.ext ? '.' + c.ext : ''}\``);
+        if (names.length) line += `\n   - Custom files: ${names.join(', ')}`;
+      }
+      return line;
+    }).join('\n');
+
+    const channelDisplay = channelInfo.channel === 'OTHER' ? (channelInfo.channelOther || 'Other') : channelInfo.channel;
+
+    let ccSection = '';
+    if (ccTracking.head.trim() || ccTracking.body.trim()) {
+      ccSection = `\n## Funnel-Level Tracking Script (CheckoutChamp)\n\n- CID: ${funnel.cid}\n- Head script: ${ccTracking.head.trim() ? '✓ present' : '(none found)'}\n- Body script: ${ccTracking.body.trim() ? '✓ present' : '(none found)'}\n`;
+    }
+
+    const notesForFile = notesValue.trim() ? notesValue : DEFAULT_NOTES_PLACEHOLDER;
+
+    const content = `---
+cid: ${funnel.cid}
+lpid: ${funnel.lpid}
+title: ${funnel.title}
+date_captured: ${funnel.date}
+channel_type: ${channelDisplay}
+page_count: ${pages.length}
+---
+
+# ${funnel.cid}_${funnel.lpid} - ${funnel.title}
+
+## Flow Order
+
+${flowLines || '(no pages logged yet)'}
+${ccSection}
+## Notes
+
+<!-- NOTES:START -->
+${notesForFile}
+<!-- NOTES:END -->
+`;
+    await writeFile('README.md', content);
+  }
+
+  $('btnSave').addEventListener('click', async function () {
+    if (!projectHandle) { showModal({ message: 'Choose a working folder first.' }); return; }
+    showLoadingModal('Saving files...');
+    syncAllPagesFromDOM();
+    syncNotesFromDOM();
+    renumberAll();
+
+    const funnel = getFunnelInfo();
+    const channelInfo = getChannelInfo();
+    const ccTracking = { head: $('cc-head').value, body: $('cc-body').value };
+
+    let count = 0;
+    try {
+      for (const page of pages) {
+        const base = pageFileBase(page, funnel);
+        if (page.header.trim()) { await writeFile(`${base}_header.html`, page.header); count++; }
+        if (page.body.trim()) { await writeFile(`${base}_body.js`, page.body); count++; }
+        for (const cf of page.custom) {
+          if (cf.content.trim()) {
+            const fname = `${base}_${sanitizeForFilename(cf.name) || 'custom'}${cf.ext ? '.' + cf.ext : ''}`;
+            await writeFile(fname, cf.content);
+            count++;
+          }
+        }
+      }
+
+      const channelForFile = sanitizeForFilename(channelInfo.channel === 'OTHER'
+        ? (channelInfo.channelOther || 'OTHER')
+        : channelInfo.channel).replace(/\s+/g, '-');
+      const safeCidForFile = sanitizeForFilename(funnel.cid);
+
+      if (ccTracking.head.trim()) { await writeFile(`funnel-tracking_${safeCidForFile}_${channelForFile}_head.html`, ccTracking.head); count++; }
+      if (ccTracking.body.trim()) { await writeFile(`funnel-tracking_${safeCidForFile}_${channelForFile}_body.js`, ccTracking.body); count++; }
+
+      await writeReadme(funnel, channelInfo, ccTracking);
+
+      const folderName = buildFolderName(funnel, channelInfo);
+      $('saveStatus').textContent = `Saved ${count} file(s) + README.md — ${new Date().toLocaleTimeString()}`;
+      showModal({ message: `Saved ${count} file(s) plus README.md to:\n"${folderName}"` });
+    } catch (err) {
+      console.error(err);
+      $('saveStatus').textContent = `Save failed: ${err.message}`;
+      showModal({ message: 'Save failed: ' + err.message });
+    }
+  });
+
+  $('btnClear').addEventListener('click', function () {
+    if (!confirm('Clear all funnel info, pages, and tracking script data? This does not delete anything already saved to disk.')) return;
+    pages = [];
+    projectHandle = null;
+    notesValue = '';
+    notesVisible = false;
+    $('f-cid').value = '';
+    $('f-lpid').value = '';
+    $('f-date').value = new Date().toISOString().slice(0, 10);
+    $('f-channel').value = 'SMS';
+    $('f-channel-other').value = '';
+    $('f-channel-other-wrap').style.display = 'none';
+    $('f-title').value = '';
+    $('f-lp-title').value = '';
+    $('cc-cid-display').value = '';
+    $('cc-head').value = '';
+    $('cc-body').value = '';
+    $('folderStatus').textContent = 'No folder selected yet';
+    $('folderStatus').classList.remove('active');
+    $('saveStatus').textContent = 'No folder selected.';
+    renderNotesField();
+    renderAll();
+  });
+
+  // ---------- Init ----------
+  $('f-date').value = new Date().toISOString().slice(0, 10);
+  renderNotesField();
+  renderAll();
+})();
+</script>
+
+</body>
+</html>
